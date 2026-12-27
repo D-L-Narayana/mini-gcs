@@ -33,7 +33,9 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build build --config Release --parallel
+        # An explicit job count: with Makefiles a bare --parallel means "unlimited", and compiling
+        # every generated QML unit at once exhausts the runner's memory.
+        run: cmake --build build --config Release --parallel 4
 
       # Run the real application headless: start the simulator, fly the scripted survey through the
       # normal command and mission paths, and keep a window capture as a build artifact.
@@ -74,11 +76,13 @@ jobs:
           arch: wasm_singlethread
           cache: true
       - name: Configure
-        run: >
-          ${QT_ROOT_DIR}/bin/qt-cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release
-          -DQT_HOST_PATH=$(dirname ${QT_ROOT_DIR})/gcc_64
+        run: |
+          # The WebAssembly kit is packaged for all hosts and its scripts arrive without the execute bit.
+          chmod +x ${QT_ROOT_DIR}/bin/* ${QT_ROOT_DIR}/libexec/* || true
+          ${QT_ROOT_DIR}/bin/qt-cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DQT_HOST_PATH=$(dirname ${QT_ROOT_DIR})/gcc_64
       - name: Build
-        run: cmake --build build-wasm --parallel
+        run: cmake --build build-wasm --parallel 4
       - uses: actions/upload-artifact@v4
         with:
           name: mini-gcs-wasm
