@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  QT_VERSION: "6.10.2"
+
+jobs:
+  desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Linux",   os: ubuntu-latest }
+          - { name: "Windows", os: windows-latest }
+          - { name: "macOS",   os: macos-latest }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          cache: true
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      # Run the real application headless: start the simulator, fly the scripted survey through the
+      # normal command and mission paths, and keep a window capture as a build artifact.
+      - name: Smoke run (simulator + scripted flight)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0
+          xvfb-run -a -s "-screen 0 1600x1000x24" ./build/mini-gcs --demo --size 1440x900 \
+            --screenshot smoke.png@25 --quit-after 27
+          test -s smoke.png
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: smoke-capture
+          path: smoke.png
+
+  webassembly:
+    name: WebAssembly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: "4.0.7"   # the Emscripten release Qt 6.10 is built with
+      - name: Install Qt (host tools)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          cache: true
+      - name: Install Qt (WebAssembly)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: all_os
+          target: wasm
+          arch: wasm_singlethread
+          cache: true
+      - name: Configure
+        run: >
+          ${QT_ROOT_DIR}/bin/qt-cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DQT_HOST_PATH=$(dirname ${QT_ROOT_DIR})/gcc_64
+      - name: Build
+        run: cmake --build build-wasm --parallel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mini-gcs-wasm
+          path: |
+            build-wasm/mini-gcs.html
+            build-wasm/mini-gcs.js
+            build-wasm/mini-gcs.wasm
+            build-wasm/qtloader.js

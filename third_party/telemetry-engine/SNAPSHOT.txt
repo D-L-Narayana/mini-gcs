@@ -1,0 +1,4 @@
+Snapshot of https://github.com/D-L-Narayana/mavlink-telemetry-engine
+commit b98849ae4fdd235443f68b54950ff3f0f1944ae5
+
+Do not edit here: change the engine repository and run tools/sync-engine.sh.
