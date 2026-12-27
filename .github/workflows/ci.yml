@@ -22,7 +22,9 @@ jobs:
         include:
           - { name: "Linux",   os: ubuntu-latest }
           - { name: "Windows", os: windows-latest }
-          - { name: "macOS",   os: macos-latest }
+          # Intel image on purpose: jobs for the arm64 macOS runners were waiting in the queue until
+          # GitHub cancelled them ("capacity constraints"). Same OS release, x86_64 instead of arm64.
+          - { name: "macOS",   os: macos-26-intel }
     steps:
       - uses: actions/checkout@v4
       - name: Install Qt
