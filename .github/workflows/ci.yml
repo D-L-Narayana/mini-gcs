@@ -48,11 +48,15 @@ jobs:
           xvfb-run -a -s "-screen 0 1600x1000x24" ./build/mini-gcs --demo --size 1440x900 \
             --screenshot smoke.png@25 --quit-after 27
           test -s smoke.png
+      # Keeping the capture is a convenience, not a check: a full artifact store on the account must
+      # not fail a build that compiled and flew.
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
+        continue-on-error: true
         with:
           name: smoke-capture
           path: smoke.png
+          retention-days: 7
 
   webassembly:
     name: WebAssembly
@@ -83,9 +87,13 @@ jobs:
             -DQT_HOST_PATH=$(dirname ${QT_ROOT_DIR})/gcc_64
       - name: Build
         run: cmake --build build-wasm --parallel 4
+      - name: Check the build produced the application
+        run: test -s build-wasm/mini-gcs.wasm && test -s build-wasm/mini-gcs.js && test -s build-wasm/qtloader.js
       - uses: actions/upload-artifact@v4
+        continue-on-error: true   # see the note on the capture above
         with:
           name: mini-gcs-wasm
+          retention-days: 7
           path: |
             build-wasm/mini-gcs.html
             build-wasm/mini-gcs.js
