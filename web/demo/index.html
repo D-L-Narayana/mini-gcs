@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=0">
+  <title>mini-gcs: live ground station (WebAssembly)</title>
+  <meta name="description" content="The mini-gcs ground control station running in the browser with its built-in three-vehicle simulator.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c10'/%3E%3Cpath d='M16 6l9 19-9-5-9 5z' fill='%233ddc97'/%3E%3C/svg%3E">
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0a0c10; color: #e7ebf0;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    #screen { width: 100%; height: 100%; display: none; }
+    #status { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px;
+      padding: 24px; text-align: center; }
+    #status h1 { font-size: 18px; font-weight: 650; margin: 0; }
+    #status p { margin: 0; max-width: 46ch; font-size: 14px; line-height: 1.55; color: #9aa5b3; }
+    #status a { color: #3ddc97; }
+    .bar { width: min(280px, 70vw); height: 3px; background: rgba(255, 255, 255, 0.12); border-radius: 2px; overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0%; background: #3ddc97; transition: width 0.2s linear; }
+    .bar.unknown i { width: 35%; animation: slide 1.2s ease-in-out infinite alternate; }
+    @keyframes slide { from { margin-left: 0; } to { margin-left: 65%; } }
+    @media (prefers-reduced-motion: reduce) { .bar.unknown i { animation: none; } }
+  </style>
+</head>
+<body>
+  <div id="status" role="status" aria-live="polite">
+    <h1 id="title">Loading the ground station</h1>
+    <div class="bar unknown" id="bar"><i></i></div>
+    <p id="detail">Downloading the application (about 9 MB compressed). It starts a simulator with two copters and a fixed-wing and flies a survey.</p>
+    <noscript><p>This demo needs JavaScript and WebAssembly.</p></noscript>
+  </div>
+  <div id="screen"></div>
+
+  <script src="mini-gcs.js"></script>
+  <script src="qtloader.js"></script>
+  <script>
+    (async function () {
+      const screen = document.getElementById('screen');
+      const status = document.getElementById('status');
+      const title = document.getElementById('title');
+      const detail = document.getElementById('detail');
+      const bar = document.getElementById('bar');
+      const hostedHost = 'mini-gcs.vercel.app';
+      const hosted = 'https://' + hostedHost + '/demo/';
+
+      const fail = (why) => {
+        title.textContent = 'The demo could not start here';
+        bar.style.display = 'none';
+        const link = document.createElement('a');
+        if (location.hostname === hostedHost) {
+          // Already on the hosted copy: point at the page that shows what the application does.
+          detail.textContent = why + ' Screenshots of everything it does are on the ';
+          link.href = '../';
+          link.textContent = 'project page';
+          detail.append(link, '.');
+        } else {
+          detail.textContent = why + ' Open the hosted copy instead: ';
+          link.href = hosted;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = hostedHost + '/demo/';
+          detail.append(link);
+        }
+        status.style.display = 'grid';
+        screen.style.display = 'none';
+      };
+
+      if (typeof WebAssembly !== 'object') { fail('This browser does not support WebAssembly.'); return; }
+      try {
+        const probe = document.createElement('canvas');
+        if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) { fail('WebGL is not available in this browser.'); return; }
+      } catch (e) { fail('WebGL is not available in this browser.'); return; }
+
+      // Download progress, when the server reports a length.
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = async function (input, init) {
+        const response = await nativeFetch(input, init);
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        if (!/\.wasm(\?|$)/.test(url) || !response.ok || !response.body) return response;
+        const total = Number(response.headers.get('content-length')) || 0;
+        const encoded = response.headers.get('content-encoding');
+        if (!total || encoded) return response;  // a compressed length says nothing about the decoded stream
+        let seen = 0;
+        bar.classList.remove('unknown');
+        const reader = response.body.getReader();
+        const stream = new ReadableStream({
+          async pull(controller) {
+            const { done, value } = await reader.read();
+            if (done) { controller.close(); return; }
+            seen += value.byteLength;
+            bar.firstElementChild.style.width = Math.min(100, (100 * seen) / total).toFixed(1) + '%';
+            controller.enqueue(value);
+          },
+          cancel(reason) { reader.cancel(reason); }
+        });
+        return new Response(stream, { status: response.status, statusText: response.statusText, headers: response.headers });
+      };
+
+      try {
+        await qtLoad({
+          qt: {
+            onLoaded: () => { status.style.display = 'none'; screen.style.display = 'block'; },
+            onExit: (exit) => fail('The application stopped' + (exit && exit.text ? ' (' + exit.text + ').' : '.')),
+            entryFunction: window.mini_gcs_entry,
+            containerElements: [screen]
+          }
+        });
+      } catch (e) {
+        console.error(e);
+        fail('The application file could not be loaded.');
+      }
+    })();
+  </script>
+</body>
+</html>

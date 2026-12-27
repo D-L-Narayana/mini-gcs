@@ -6,7 +6,7 @@ A multi-vehicle MAVLink ground control station in Qt 6 / QML and C++17: live tel
 fleet, mission planning on a map, and command execution with acknowledgement tracking. It runs on
 Linux, Windows and macOS, and the same code compiles to WebAssembly.
 
-**Live demo (runs in the browser, built-in simulator): https://mini-gcs.vercel.app**
+**Live demo (runs in the browser, built-in simulator): https://mini-gcs.vercel.app/demo/** · [project page](https://mini-gcs.vercel.app)
 
 ![Three simulated vehicles: a survey mission in progress, a loitering fixed-wing and a guided copter](docs/img/fleet-sim.jpg)
 
@@ -198,6 +198,9 @@ A browser cannot open UDP or TCP sockets, so the web build offers the simulator 
 It is single-threaded: the engine runs in its inline mode and the links live on the main thread.
 Everything else is the same code.
 
+The hosted copy is this build behind the small loader page in [`web/demo/`](web/demo/index.html);
+[`web/`](web/) is the static site it is served from.
+
 ## Layout
 
 ```
@@ -211,6 +214,7 @@ src/SceneItems.*       polylines and charts on the scene graph
 qml/                   the interface (23 files)
 third_party/           vendored telemetry engine (tools/sync-engine.sh refreshes it)
 assets/                Inter typeface, a recorded SITL flight for replay
+web/                   project page and loader page for the WebAssembly build
 ```
 
 ## Limits

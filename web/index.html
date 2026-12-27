@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>D L Narayana | UAV ground control software in C++ and Qt</title>
+  <meta name="description" content="Three projects that make up a UAV ground station: a lock-free MAVLink telemetry engine in C++17, a Qt 6/QML operator interface flown against ArduPilot, and a low-latency GStreamer video viewer.">
+  <meta property="og:title" content="UAV ground control software in C++ and Qt">
+  <meta property="og:description" content="A MAVLink telemetry engine, a Qt/QML ground station flown against ArduPilot SITL, and a low-latency video viewer. Runs in the browser.">
+  <meta property="og:image" content="assets/fleet-sim.webp">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c10'/%3E%3Cpath d='M16 6l9 19-9-5-9 5z' fill='%233ddc97'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800&display=swap" rel="stylesheet">
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="assets/fleet-sim.webp">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="#top">D L Narayana</a>
+      <nav class="site-nav" aria-label="Sections">
+        <ul role="list">
+          <li><a href="#station" aria-label="Ground station"><span class="full">Ground station</span><span class="short">Station</span></a></li>
+          <li><a href="#engine" aria-label="Telemetry engine"><span class="full">Telemetry engine</span><span class="short">Engine</span></a></li>
+          <li><a href="#video" aria-label="Video link"><span class="full">Video link</span><span class="short">Video</span></a></li>
+          <li><a href="#role">Role fit</a></li>
+          <li><a href="https://github.com/D-L-Narayana" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap">
+        <h1>A ground control station for UAV fleets, built from the byte stream up</h1>
+        <p class="lead">Three projects that together cover what a ground station does: a lock-free MAVLink telemetry engine in C++17, a Qt&nbsp;6 / QML operator interface on top of it, and a low-latency video viewer on GStreamer. The station has flown ArduPilot's own flight code in simulation, and it runs in this browser.</p>
+        <div class="actions">
+          <a class="button" href="demo/">Open the live ground station</a>
+          <a href="https://github.com/D-L-Narayana/mini-gcs" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+        </div>
+        <p class="note">The live version runs the built-in three-vehicle simulator as WebAssembly. About 9&nbsp;MB to download; needs WebGL.</p>
+      </div>
+      <div class="wrap" style="margin-top: var(--space-12)">
+        <figure>
+          <div class="shot hero-shot">
+            <img src="assets/fleet-sim.webp" width="1440" height="900" alt="The ground station with three simulated vehicles: a copter flying a survey pattern, a fixed-wing loitering and a second copter flying to a point, with instruments and fleet cards around a satellite map">
+          </div>
+          <figcaption>mini-gcs with its simulator: a survey mission in progress, a loitering fixed-wing and a copter in guided flight.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="block" id="station">
+      <div class="wrap">
+        <p class="kicker">01 / mini-gcs</p>
+        <h2>The operator interface</h2>
+        <p class="intro">Live telemetry for every vehicle on the link, mission planning on a map, and commands that are tracked until the autopilot answers. One code base for Linux, Windows and macOS; the same code compiles to WebAssembly.</p>
+        <p class="links">
+          <a href="https://github.com/D-L-Narayana/mini-gcs" target="_blank" rel="noopener noreferrer">github.com/D-L-Narayana/mini-gcs</a>
+          <a href="demo/">Live version</a>
+        </p>
+
+        <div class="split">
+          <dl class="facts">
+            <div>
+              <dt>Flown against a real autopilot</dt>
+              <dd>ArduCopter 4.7.3 running as software-in-the-loop, over TCP, from a cold boot. The survey area was outlined on the map, the pattern generated, uploaded, read back and compared, and the vehicle was armed, launched and switched to the mission from the interface. 38,756 MAVLink frames, 0 CRC errors.</dd>
+            </div>
+            <div>
+              <dt>Rendering on the scene graph</dt>
+              <dd>Map tiles, routes, trails and charts are GPU geometry on Qt Quick's render thread, not Canvas or QPainter. Nothing is redrawn while nothing changes. QtLocation is not used, which is why the same map runs in a browser.</dd>
+            </div>
+            <div>
+              <dt>Telemetry never waits for the interface</dt>
+              <dd>The GUI thread takes a lock-free snapshot of each vehicle 30 times a second and emits one change signal per group of properties, so the QML engine does bounded work per frame whatever the link rate is.</dd>
+            </div>
+            <div>
+              <dt>Commands that are followed through</dt>
+              <dd>Every command waits for its acknowledgement and is sent again if none arrives. Take-off is a sequence (guided mode, arm, climb) that stops at the first refusal. Dangerous actions are press-and-hold.</dd>
+            </div>
+          </dl>
+          <figure>
+            <div class="shot">
+              <img src="assets/ardupilot-sitl.webp" width="1440" height="900" loading="lazy" decoding="async" alt="The ground station connected to ArduPilot SITL: the vehicle's trail follows the planned survey lines and the message log shows the autopilot accepting each command">
+            </div>
+            <figcaption>Not the simulator: ArduPilot's flight code flying a survey that was planned, uploaded and started from the interface.</figcaption>
+          </figure>
+        </div>
+
+        <div class="gallery">
+          <figure>
+            <div class="shot"><img src="assets/mission.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Mission tab with a generated lawn-mower survey and its waypoint list"></div>
+            <figcaption>Survey planning: outline a polygon, choose spacing and angle, upload.</figcaption>
+          </figure>
+          <figure>
+            <div class="shot"><img src="assets/inspector.webp" width="1440" height="900" loading="lazy" decoding="async" alt="MAVLink inspector listing every message stream with its rate and count"></div>
+            <figcaption>MAVLink inspector: every stream on the link with its live rate.</figcaption>
+          </figure>
+          <figure>
+            <div class="shot"><img src="assets/pipeline.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Link tab showing message rate, pipeline latency percentiles and error counters"></div>
+            <figcaption>The application reports its own pipeline latency and error counts.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="engine">
+      <div class="wrap">
+        <p class="kicker">02 / mavlink-telemetry-engine</p>
+        <h2>The backend</h2>
+        <p class="intro">Portable C++17 with no dependencies beyond the standard library. Bytes from a radio, UDP or TCP link go in; consistent snapshots of every vehicle come out, without a lock anywhere on the path. It also implements the ground-station half of the protocol: commands, guided flight, mission upload and download.</p>
+        <p class="links">
+          <a href="https://github.com/D-L-Narayana/mavlink-telemetry-engine" target="_blank" rel="noopener noreferrer">github.com/D-L-Narayana/mavlink-telemetry-engine</a>
+        </p>
+
+<pre class="diagram wide" aria-label="Thread diagram of the telemetry pipeline"> link thread          parser thread             dispatcher thread            logger thread
+ -----------          -------------             -----------------            -------------
+ recv() --> chunk ring --> framing + CRC --> frame ring --> vehicle registry     log ring --> .tlog
+            (SPSC)                           (SPSC)        message statistics
+                                                               |
+                                                               |  SeqLock snapshots (lock-free)
+                                                               v
+                                                        UI thread / any reader</pre>
+<pre class="diagram narrow" aria-label="Thread diagram of the telemetry pipeline"> link thread
+   recv()
+     |
+     v   chunk ring (SPSC)
+ parser thread
+   framing + CRC --> log ring --> .tlog
+     |               (logger thread)
+     v   frame ring (SPSC)
+ dispatcher thread
+   vehicle registry
+   message statistics
+     |
+     v   SeqLock snapshots (lock-free)
+ UI thread / any reader</pre>
+
+        <div class="table-scroll">
+          <table class="data stack" role="table">
+            <caption role="caption">Measured on a shared 2-vCPU cloud VM (GCC 15.2, -O3). Method and full output are in the repository's benchmark notes.</caption>
+            <thead role="rowgroup">
+              <tr role="row"><th role="columnheader" scope="col">What</th><th role="columnheader" scope="col" class="num">Result</th><th role="columnheader" scope="col">Compared with</th></tr>
+            </thead>
+            <tbody role="rowgroup">
+              <tr role="row"><th role="rowheader" scope="row">MAVLink parser</th><td role="cell" class="num"><strong>72.8 M</strong> frames/s</td><td role="cell">8.5 times the reference C library on the same stream</td></tr>
+              <tr role="row"><th role="rowheader" scope="row">Wait-free SPSC ring</th><td role="cell" class="num"><strong>140 M</strong> items/s</td><td role="cell">25.7 times a mutex and condition-variable queue</td></tr>
+              <tr role="row"><th role="rowheader" scope="row">Whole pipeline, bytes in to vehicle state</th><td role="cell" class="num">14.4 M frames/s</td><td role="cell">0 frames lost</td></tr>
+              <tr role="row"><th role="rowheader" scope="row">Latency at real telemetry rates</th><td role="cell" class="num">p50 29 µs, p99 98 µs</td><td role="cell">every frame measured</td></tr>
+              <tr role="row"><th role="rowheader" scope="row">Tests</th><td role="cell" class="num">60 cases, 97,789 assertions</td><td role="cell">plus 45 cross-validation cases against the reference library; clean under ASan, UBSan and TSan</td></tr>
+              <tr role="row"><th role="rowheader" scope="row">Real autopilot</th><td role="cell" class="num">13-item mission flown</td><td role="cell">ArduPilot SITL: uploaded, read back identical, flown; 0 CRC errors, 0 sequence gaps</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="video">
+      <div class="wrap">
+        <p class="kicker">03 / lowlatency-video-viewer</p>
+        <h2>The video link</h2>
+        <p class="intro">RTP/H.264 over UDP or RTSP, decoded with GStreamer and handed to Qt Quick without copying the picture. The test sender paints the capture time into every frame as a barcode, so the viewer measures its own latency from the decoded pixels instead of trusting transport timestamps.</p>
+        <p class="links">
+          <a href="https://github.com/D-L-Narayana/lowlatency-video-viewer" target="_blank" rel="noopener noreferrer">github.com/D-L-Narayana/lowlatency-video-viewer</a>
+        </p>
+
+        <div class="split flip">
+          <figure>
+            <div class="shot">
+              <img src="assets/video-viewer.webp" width="1280" height="776" loading="lazy" decoding="async" alt="The video viewer showing a test pattern with the timestamp barcode in the top-left corner and a latency read-out of a few milliseconds">
+            </div>
+            <figcaption>The barcode in the top-left corner is the timestamp. The card shows the latency of the frames on screen.</figcaption>
+          </figure>
+          <div>
+            <div class="table-scroll" style="margin-top: 0">
+              <table class="data" style="min-width: 0">
+                <caption>1280 x 720, 30 frames/s, loopback, median latency from frame entering the encoder to decoded picture.</caption>
+                <thead>
+                  <tr><th scope="col">Configuration</th><th scope="col" class="num">Median</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">UDP, GStreamer default settings</th><td class="num">223 ms</td></tr>
+                  <tr><th scope="row">UDP, this viewer</th><td class="num"><strong>5.0 ms</strong></td></tr>
+                  <tr><th scope="row">RTSP, rtspsrc default settings</th><td class="num">2,050 ms</td></tr>
+                  <tr><th scope="row">RTSP, this viewer</th><td class="num"><strong>33.5 ms</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <dl class="facts" style="margin-top: var(--space-8)">
+              <div>
+                <dt>Latest frame wins</dt>
+                <dd>There is no queue between the decoder and the display. If two frames arrive between two refreshes the older one is never drawn, so delay cannot build up.</dd>
+              </div>
+              <div>
+                <dt>Recovers from a stall in frames, not seconds</dt>
+                <dd>Freeze the viewer process for 150 ms mid-stream and immediate playout is back to its normal 4.6 ms within 4 frames; the smoother paced mode needs 30. Nothing was damaged or lost in either mode.</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        <figure style="margin-top: var(--space-10)">
+          <div class="shot" style="background: #fff">
+            <img src="assets/stall-recovery.webp" width="1440" height="576" loading="lazy" decoding="async" alt="Line chart of per-frame latency after the viewer is frozen for 150 milliseconds: with immediate playout the latency returns to normal within a couple of frames, with paced playout it decays over about a second">
+          </div>
+          <figcaption>Per-frame latency after the viewer process is frozen for 150 ms, for the two playout modes.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="block" id="role">
+      <div class="wrap">
+        <p class="kicker">04 / role fit</p>
+        <h2>What a ground-station role asks for, and where it is</h2>
+        <div class="table-scroll">
+          <table class="data stack" role="table">
+            <thead role="rowgroup">
+              <tr role="row"><th role="columnheader" scope="col">Requirement</th><th role="columnheader" scope="col">Where it is demonstrated</th></tr>
+            </thead>
+            <tbody role="rowgroup">
+              <tr role="row"><th role="rowheader" scope="row">Cross-platform GCS for a fleet: telemetry, mission planning, command execution</th><td role="cell">mini-gcs. Built by continuous integration on Linux, Windows and macOS and for WebAssembly; several vehicles on one link.</td></tr>
+              <tr role="row"><th role="rowheader" scope="row">High-performance Qt / QML interface</th><td role="cell">Scene-graph map, polyline and chart items written in C++; grouped change signals; a 30 Hz snapshot poll instead of a signal per message.</td></tr>
+              <tr role="row"><th role="rowheader" scope="row">Thread-safe C++ backend, multithreading</th><td role="cell">Wait-free single-producer rings between threads, SeqLock snapshots for readers, no shared lock on the telemetry path; ThreadSanitizer and AddressSanitizer jobs in CI.</td></tr>
+              <tr role="row"><th role="rowheader" scope="row">MAVLink parsing</th><td role="cell">An own parser, cross-validated frame by frame against the reference library and benchmarked against it.</td></tr>
+              <tr role="row"><th role="rowheader" scope="row">Low-latency video with GStreamer over UDP and RTSP</th><td role="cell">lowlatency-video-viewer, with the latency measured rather than assumed and each pipeline setting justified by an experiment.</td></tr>
+              <tr role="row"><th role="rowheader" scope="row">Debugging asynchronous systems</th><td role="cell">Each repository documents the bugs found on the way: a render-thread hang from float absorption found with a debugger backtrace, a lost-acknowledgement case that real autopilots answer differently, stale timestamps produced by error concealment, and a checksum that was too short, caught because the frame counts did not add up.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>All figures on this page were measured on a shared 2-vCPU cloud VM without a GPU; the interfaces were rendered in software. They are reproducible with the commands in each repository.</p>
+      <p>Map imagery in the screenshots: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Autopilot: ArduPilot SITL. The applications use the Inter typeface (SIL Open Font License).</p>
+      <p>D L Narayana &middot; <a href="https://github.com/D-L-Narayana" target="_blank" rel="noopener noreferrer">github.com/D-L-Narayana</a></p>
+    </div>
+  </footer>
+</body>
+</html>

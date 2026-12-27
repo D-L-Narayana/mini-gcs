@@ -8,3 +8,8 @@ CMakeUserPresets.json
 compile_commands.json
 *.tlog
 !assets/logs/*.tlog
+
+# The WebAssembly build is copied next to the loader page only to publish it (see web/README.md).
+web/demo/mini-gcs.js
+web/demo/mini-gcs.wasm
+web/demo/qtloader.js
